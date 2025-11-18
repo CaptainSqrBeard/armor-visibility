@@ -46,8 +46,7 @@ public class ArmorVisibilityClient {
 
     private static boolean keyWasDown = false;
 
-    public static boolean hideMyArmor;
-    public static boolean hideAllArmor;
+    public static HideState state = HideState.VISIBLE;
 
     public static void init() {
         ClientTickEvents.registerStart(ArmorVisibilityClient::onClientStartTick);
@@ -59,29 +58,24 @@ public class ArmorVisibilityClient {
         if (player == null) { return; }
 
         if (KEY.isDown() && !keyWasDown) {
-            if (hideAllArmor || hideMyArmor) {
-                player.playSound(SoundEvents.TRIPWIRE_CLICK_OFF, 0.5f, 1.0f);
-
-                hideMyArmor = false;
-                hideAllArmor = false;
-
-                player.displayClientMessage(Component.translatable(
-                        "message." + ArmorVisibility.MOD_ID + ".show_armor"
-                ), true);
-            } else {
-                player.playSound(SoundEvents.TRIPWIRE_CLICK_ON, 0.5f, 1.0f);
-
-                if (player.isShiftKeyDown() != ArmorVisibility.OPTIONS.get().inverseKeybind) {
-                    hideAllArmor = true;
-
+            player.playSound(SoundEvents.TRIPWIRE_CLICK_OFF, 0.5f, 1.0f);
+            switch (state){
+                case VISIBLE -> {
+                    state = HideState.HIDDEN_USER;
+                    player.displayClientMessage(Component.translatable(
+                            "message." + ArmorVisibility.MOD_ID + ".hide_my_armor"
+                    ), true);
+                }
+                case HIDDEN_USER -> {
+                    state = HideState.HIDDEN_ALL;
                     player.displayClientMessage(Component.translatable(
                             "message." + ArmorVisibility.MOD_ID + ".hide_all_armor"
                     ), true);
-                } else {
-                    hideMyArmor = true;
-
+                }
+                case HIDDEN_ALL -> {
+                    state = HideState.VISIBLE;
                     player.displayClientMessage(Component.translatable(
-                            "message." + ArmorVisibility.MOD_ID + ".hide_my_armor"
+                            "message." + ArmorVisibility.MOD_ID + ".show_armor"
                     ), true);
                 }
             }
@@ -96,12 +90,21 @@ public class ArmorVisibilityClient {
             return;
         }
 
-        if (hideAllArmor) {
-            ci.cancel();
-        } else if (hideMyArmor) {
-            if (livingEntity.equals(Minecraft.getInstance().player)) {
+        switch (state){
+            case HIDDEN_USER -> {
+                if (livingEntity.equals(Minecraft.getInstance().player)) {
+                    ci.cancel();
+                }
+            }
+            case HIDDEN_ALL -> {
                 ci.cancel();
             }
         }
+    }
+
+    public enum HideState {
+        VISIBLE,
+        HIDDEN_USER,
+        HIDDEN_ALL,
     }
 }
